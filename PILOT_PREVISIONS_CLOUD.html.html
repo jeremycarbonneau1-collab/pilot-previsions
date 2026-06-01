@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#5C7541">
+<title>PILOT PRÉVISIONS — UNI-VERT (Cloud)</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"PILOT PRÉVISIONS","short_name":"PILOT","start_url":".","display":"standalone","background_color":"%23F4E4C1","theme_color":"%235C7541"}'>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --terracotta:#C44536;--terracotta-dark:#9B3429;
+  --olive:#5C7541;--olive-dark:#44582F;--olive-light:#7A9659;
+  --safran:#E8A33D;--safran-light:#F5C57A;
+  --sable:#F4E4C1;--sable-light:#FAF1DC;--sable-dark:#E5D2A7;
+  --encre:#1F2937;--encre-soft:#4B5563;--blanc:#FFFFFF;
+  --vert:#4D8B3A;--orange:#E8A33D;--rouge:#C44536;
+  --shadow:0 2px 8px rgba(31,41,55,.08);--shadow-lg:0 8px 24px rgba(31,41,55,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:Arial,sans-serif;font-size:16px;color:var(--encre);background:var(--sable-light);min-height:100vh}
+h1,h2,h3{font-family:Georgia,serif;font-weight:700}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font-family:inherit;font-size:16px}
+
+/* Config screen */
+.config-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,var(--sable),var(--sable-light))}
+.config-card{background:var(--blanc);border-radius:16px;padding:32px 28px;max-width:520px;width:100%;box-shadow:var(--shadow-lg);border-top:4px solid var(--terracotta)}
+.config-card h1{font-size:1.4rem;color:var(--olive-dark);margin-bottom:8px}
+.config-card p{color:var(--encre-soft);font-size:.92rem;margin-bottom:18px;line-height:1.5}
+
+/* Login screen */
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,var(--sable),var(--sable-light))}
+.login-card{background:var(--blanc);border-radius:16px;padding:32px 24px;max-width:440px;width:100%;box-shadow:var(--shadow-lg);border-top:4px solid var(--olive)}
+.login-logo{text-align:center;margin-bottom:24px}
+.brand-mark{width:64px;height:64px;border-radius:50%;background:var(--olive);color:var(--sable);display:grid;place-items:center;font-family:Georgia,serif;font-weight:700;font-size:24px;margin:0 auto 12px;border:3px solid var(--safran)}
+.login-logo h1{font-size:1.4rem;color:var(--olive-dark)}
+.login-logo p{color:var(--encre-soft);font-size:.85rem;margin-top:4px}
+.cloud-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(77,139,58,.12);color:var(--vert);padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:700;margin-top:8px}
+
+.field-group{margin-bottom:14px}
+.field-group label{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:var(--encre-soft);margin-bottom:6px;font-weight:600}
+.field-group select,.field-group input,.field-group textarea{width:100%;padding:11px 14px;border:2px solid var(--sable-dark);border-radius:10px;background:var(--sable-light)}
+.field-group select:focus,.field-group input:focus{outline:none;border-color:var(--olive);background:var(--blanc)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:10px;font-weight:700;font-size:.9rem;letter-spacing:.4px;transition:all .2s;text-transform:uppercase}
+.btn-primary{background:var(--olive);color:var(--blanc)}.btn-primary:hover{background:var(--olive-dark)}
+.btn-block{width:100%}.btn-sm{padding:7px 12px;font-size:.78rem;text-transform:none;letter-spacing:0}
+.btn-ghost{background:transparent;color:var(--olive);border:2px solid var(--olive)}.btn-ghost:hover{background:var(--olive);color:var(--blanc)}
+
+.pin-display{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.pin-dot{width:14px;height:14px;border-radius:50%;background:var(--sable);border:2px solid var(--sable-dark)}
+.pin-dot.filled{background:var(--olive);border-color:var(--olive)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:0 auto}
+.pin-key{background:var(--sable);color:var(--encre);padding:16px 0;border-radius:10px;font-family:Georgia,serif;font-size:1.3rem;font-weight:700}
+.pin-key:hover{background:var(--sable-dark)}
+.pin-key:active{transform:scale(.95);background:var(--olive);color:var(--sable)}
+.pin-key.action{background:var(--olive);color:var(--blanc);font-size:.85rem}
+
+/* App */
+.app-header{background:var(--olive);color:var(--sable);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .brand-mark{width:36px;height:36px;font-size:16px;background:var(--sable);color:var(--olive);border:2px solid var(--safran);margin:0}
+.brand-text{display:flex;flex-direction:column;line-height:1.1}
+.brand-text strong{font-family:Georgia,serif;font-size:1rem}
+.brand-text span{font-size:.7rem;opacity:.85;text-transform:uppercase;letter-spacing:1px}
+.user-pill{background:rgba(244,228,193,.15);border:1px solid rgba(244,228,193,.3);padding:6px 12px;border-radius:20px;font-size:.8rem;color:var(--sable)}
+
+main{padding:16px;max-width:1300px;margin:0 auto;padding-bottom:80px}
+.section{background:var(--blanc);padding:18px;border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--sable);flex-wrap:wrap;gap:10px}
+.section-header h2{font-size:1.1rem;color:var(--olive-dark)}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--blanc);padding:15px;border-radius:12px;box-shadow:var(--shadow);border-left:4px solid var(--olive)}
+.kpi-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.8px;color:var(--encre-soft);font-weight:600}
+.kpi-value{font-family:Georgia,serif;font-size:1.5rem;font-weight:700;color:var(--encre);margin-top:4px}
+
+.tabs{background:var(--blanc);display:flex;overflow-x:auto;border-bottom:1px solid var(--sable-dark);padding:0 8px}
+.tab{padding:14px 16px;font-size:.88rem;font-weight:600;color:var(--encre-soft);border-bottom:3px solid transparent;white-space:nowrap}
+.tab.active{color:var(--olive);border-bottom-color:var(--olive)}
+
+.prev-table{width:100%;border-collapse:collapse;font-size:.85rem;background:var(--blanc);border-radius:8px;overflow:hidden}
+.prev-table th{background:var(--olive);color:var(--sable);padding:8px 6px;text-align:center;font-size:.72rem}
+.prev-table th.produit-col{text-align:left;padding-left:10px;min-width:200px;background:var(--olive-dark)}
+.prev-table th.total-col{background:var(--safran);color:var(--encre)}
+.prev-table td{padding:6px 4px;border-bottom:1px solid var(--sable);text-align:center}
+.prev-table td.produit-cell{text-align:left;padding:8px 10px;font-weight:600;background:var(--sable-light)}
+.prev-table td.produit-cell .emballage{display:block;font-weight:400;font-size:.72rem;color:var(--encre-soft)}
+.prev-table td.total-cell{background:var(--sable);font-weight:700;font-family:Georgia,serif}
+.prev-table input[type=number]{width:55px;padding:5px 4px;border:1px solid var(--sable-dark);border-radius:4px;text-align:center;background:var(--blanc)}
+.prev-table input[type=number]:focus{outline:none;border-color:var(--olive);background:var(--sable-light)}
+.table-wrapper{overflow-x:auto}
+
+.statut-pill{display:inline-flex;padding:4px 10px;border-radius:14px;font-size:.74rem;font-weight:700;text-transform:uppercase}
+.statut-NON_SAISI{background:var(--sable-dark);color:var(--encre-soft)}
+.statut-EN_COURS{background:rgba(232,163,61,.18);color:#B07820}
+.statut-SOUMISE{background:rgba(77,139,58,.15);color:var(--vert)}
+.statut-EN_RETARD{background:rgba(196,69,54,.15);color:var(--rouge)}
+
+.sync-indicator{position:fixed;bottom:16px;right:16px;background:var(--vert);color:var(--blanc);padding:8px 14px;border-radius:20px;font-size:.78rem;font-weight:700;display:none;align-items:center;gap:6px;box-shadow:var(--shadow-lg);z-index:200}
+.sync-indicator.show{display:inline-flex}
+.sync-indicator.error{background:var(--terracotta)}
+.sync-indicator.syncing{background:var(--safran);color:var(--encre)}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--encre);color:var(--blanc);padding:12px 20px;border-radius:24px;box-shadow:var(--shadow-lg);z-index:2000;opacity:0;transition:opacity .3s;font-size:.9rem;pointer-events:none}
+.toast.show{opacity:1}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--encre-soft)}
+.help-text{font-size:.78rem;color:var(--encre-soft)}
+
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--encre);color:var(--sable);padding:7px 14px;text-align:center;font-size:.7rem}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<!-- ÉCRAN DE CONFIGURATION INITIALE -->
+<div id="config-screen" class="config-screen hidden">
+  <div class="config-card">
+    <h1>🔧 Configuration Supabase</h1>
+    <p>Pour fonctionner en mode multi-utilisateurs, l'application a besoin de l'<strong>URL</strong> et de la <strong>clé publique anon</strong> de votre projet Supabase. Ces deux valeurs se trouvent dans Project Settings → API.</p>
+    <div class="field-group">
+      <label>URL Supabase</label>
+      <input type="url" id="cfg-url" placeholder="https://xxxxx.sb.co">
+    </div>
+    <div class="field-group">
+      <label>Clé anon publique</label>
+      <input type="text" id="cfg-key" placeholder="eyJhbGciOi...">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveConfig()">Enregistrer et continuer →</button>
+    <p class="help-text" style="margin-top:14px;text-align:center">Ces valeurs sont stockées localement sur cet appareil (localStorage).</p>
+  </div>
+</div>
+
+<!-- ÉCRAN DE LOGIN -->
+<div id="login-screen" class="login-screen hidden">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="brand-mark">UV</div>
+      <h1>PILOT PRÉVISIONS</h1>
+      <p>UNI-VERT — Bio Équitable EN FRANCE</p>
+      <span class="cloud-badge">☁️ Synchro Cloud · Supabase</span>
+    </div>
+    <div id="login-step-1">
+      <div class="field-group">
+        <label>Profil</label>
+        <select id="login-user-select"><option value="">— Sélectionner —</option></select>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="handleLoginStep1()">Continuer →</button>
+    </div>
+    <div id="login-step-2" class="hidden">
+      <p style="text-align:center;color:var(--encre-soft);margin-bottom:8px">Bonjour <strong id="login-user-name"></strong></p>
+      <p class="help-text" style="text-align:center;margin-bottom:14px">Code à 4 chiffres</p>
+      <div class="pin-display"><div class="pin-dot" id="dot-0"></div><div class="pin-dot" id="dot-1"></div><div class="pin-dot" id="dot-2"></div><div class="pin-dot" id="dot-3"></div></div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinPress('1')">1</button>
+        <button class="pin-key" onclick="pinPress('2')">2</button>
+        <button class="pin-key" onclick="pinPress('3')">3</button>
+        <button class="pin-key" onclick="pinPress('4')">4</button>
+        <button class="pin-key" onclick="pinPress('5')">5</button>
+        <button class="pin-key" onclick="pinPress('6')">6</button>
+        <button class="pin-key" onclick="pinPress('7')">7</button>
+        <button class="pin-key" onclick="pinPress('8')">8</button>
+        <button class="pin-key" onclick="pinPress('9')">9</button>
+        <button class="pin-key action" onclick="pinClear()">Eff</button>
+        <button class="pin-key" onclick="pinPress('0')">0</button>
+        <button class="pin-key action" onclick="loginBack()">←</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-shell" class="hidden">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">UV</div>
+      <div class="brand-text"><strong>PILOT PRÉVISIONS</strong><span>UNI-VERT · Cloud</span></div>
+    </div>
+    <button class="user-pill" onclick="logout()"><span id="header-user">—</span> ⏻</button>
+  </header>
+
+  <nav class="tabs hidden" id="admin-tabs">
+    <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab" data-tab="consolide" onclick="switchTab('consolide')">📈 Consolidation</button>
+    <button class="tab" data-tab="adherents" onclick="switchTab('adherents')">👥 Adhérents</button>
+  </nav>
+
+  <main>
+    <div id="view-producteur" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Semaine</div><div class="kpi-value" id="prod-week">—</div></div>
+        <div class="kpi"><div class="kpi-label">Saison</div><div class="kpi-value" id="prod-saison">—</div></div>
+        <div class="kpi"><div class="kpi-label">Statut</div><div class="kpi-value"><span class="statut-pill" id="prod-statut">—</span></div></div>
+        <div class="kpi"><div class="kpi-label">Total prévu</div><div class="kpi-value" id="prod-total">— colis</div></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <h2>📋 Ma prévision</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="loadProducteur()">↻ Actualiser</button>
+            <button class="btn btn-primary btn-sm" onclick="submitPrevision()">✓ Soumettre</button>
+          </div>
+        </div>
+        <p class="help-text" style="margin-bottom:10px">Saisir les volumes en <strong>colis</strong>. Les modifications sont enregistrées dans le cloud à chaque changement.</p>
+        <div class="table-wrapper" id="prod-table-wrap"></div>
+      </div>
+    </div>
+
+    <div id="view-dashboard" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Semaine</div><div class="kpi-value" id="adm-week">—</div></div>
+        <div class="kpi"><div class="kpi-label">Soumises</div><div class="kpi-value" id="adm-soumises">—</div></div>
+        <div class="kpi"><div class="kpi-label">En cours / Non saisi</div><div class="kpi-value" id="adm-pending">—</div></div>
+        <div class="kpi"><div class="kpi-label">Volume total</div><div class="kpi-value" id="adm-volume">— colis</div></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <h2>📋 Statut par adhérent</h2>
+          <button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Actualiser</button>
+        </div>
+        <div id="adm-list"></div>
+      </div>
+    </div>
+
+    <div id="view-consolide" class="hidden">
+      <div class="section">
+        <div class="section-header">
+          <h2>📈 Matrice consolidée</h2>
+          <button class="btn btn-ghost btn-sm" onclick="loadConsolidation()">↻ Actualiser</button>
+        </div>
+        <div class="table-wrapper" id="consolide-table"></div>
+      </div>
+    </div>
+
+    <div id="view-adherents" class="hidden">
+      <div class="section">
+        <div class="section-header">
+          <h2>👥 Liste des adhérents</h2>
+        </div>
+        <div id="adh-list"></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <span>SCA UNI-VERT · Cloud Supabase · v3.0</span>
+  </footer>
+</div>
+
+<div class="sync-indicator" id="sync-indicator">☁️ Synchronisé</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========================================================
+   CONFIGURATION SUPABASE
+   ======================================================== */
+const CONFIG_KEY = 'univert_supabase_config';
+let sb = null;
+let CFG = null;
+
+function getConfig() {
+  try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null'); }
+  catch (e) { return null; }
+}
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { toast('Remplissez les deux champs'); return; }
+  if (!url.startsWith('https://') || (!url.includes('.supabase.co') && !url.includes('.sb.co'))) { toast('URL invalide'); return; }
+  localStorage.setItem(CONFIG_KEY, JSON.stringify({url, key}));
+  CFG = {url, key};
+  initSupabase();
+  showLogin();
+}
+function initSupabase() {
+  if (!CFG) return false;
+  try {
+    sb = window.supabase.createClient(CFG.url, CFG.key);
+    return true;
+  } catch (e) { console.error(e); return false; }
+}
+
+/* ========================================================
+   STATE
+   ======================================================== */
+let session = null;
+let currentTab = 'dashboard';
+let cache = {
+  adherents: [], admins: [], produits: [],
+  semaineCourante: null, params: {}
+};
+let pinBuffer = '';
+let pendingLogin = null;
+
+/* ========================================================
+   UTILS
+   ======================================================== */
+function getCurrentISOWeek(d) {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNum = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNum).padStart(2,'0')}`;
+}
+function toast(msg, t = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), t);
+}
+function showSync(state, msg) {
+  const el = document.getElementById('sync-indicator');
+  el.classList.remove('error', 'syncing');
+  if (state === 'syncing') el.classList.add('syncing');
+  if (state === 'error') el.classList.add('error');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (state === 'ok') setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* ========================================================
+   CHARGEMENT INITIAL DES RÉFÉRENTIELS
+   ======================================================== */
+async function loadReferentiels() {
+  showSync('syncing', '☁️ Chargement…');
+  const [adh, adm, prod, par] = await Promise.all([
+    sb.from('adherents').select('*').eq('actif', true).order('representant'),
+    sb.from('admins').select('*'),
+    sb.from('produits').select('*').order('saison').order('ordre'),
+    sb.from('parametres').select('*')
+  ]);
+  if (adh.error || adm.error || prod.error || par.error) {
+    showSync('error', '❌ Erreur Supabase');
+    console.error('Errors:', adh.error, adm.error, prod.error, par.error);
+    return false;
+  }
+  cache.adherents = adh.data || [];
+  cache.admins = adm.data || [];
+  cache.produits = prod.data || [];
+  cache.params = {};
+  (par.data || []).forEach(p => cache.params[p.cle] = p.valeur);
+  cache.semaineCourante = getCurrentISOWeek(new Date());
+  showSync('ok', '☁️ Synchronisé');
+  return true;
+}
+
+/* ========================================================
+   LOGIN
+   ======================================================== */
+function buildLoginSelect() {
+  const sel = document.getElementById('login-user-select');
+  sel.innerHTML = '<option value="">— Sélectionner —</option>';
+  if (cache.admins.length) {
+    const og = document.createElement('optgroup');
+    og.label = '🏢 Coopérative';
+    cache.admins.forEach(a => {
+      const o = document.createElement('option');
+      o.value = `adm:${a.id}`;
+      o.textContent = `${a.nom} — ${a.role}`;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  }
+  if (cache.adherents.length) {
+    const og = document.createElement('optgroup');
+    og.label = '🌾 Adhérents producteurs';
+    cache.adherents.forEach(p => {
+      const o = document.createElement('option');
+      o.value = `prod:${p.id}`;
+      o.textContent = `${p.code} · ${p.representant}`;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  }
+}
+function handleLoginStep1() {
+  const v = document.getElementById('login-user-select').value;
+  if (!v) { toast('Sélectionnez votre profil'); return; }
+  const [type, id] = v.split(':');
+  const list = type === 'prod' ? cache.adherents : cache.admins;
+  const user = list.find(u => u.id === id);
+  if (!user) return;
+  pendingLogin = {type: type === 'prod' ? 'producteur' : 'admin', user};
+  const labelName = type === 'prod' ? user.representant : user.nom;
+  document.getElementById('login-user-name').textContent = labelName;
+  document.getElementById('login-step-1').classList.add('hidden');
+  document.getElementById('login-step-2').classList.remove('hidden');
+  pinBuffer = '';
+  updatePinDots();
+}
+function loginBack() {
+  document.getElementById('login-step-1').classList.remove('hidden');
+  document.getElementById('login-step-2').classList.add('hidden');
+  pinBuffer = ''; pendingLogin = null;
+}
+function pinPress(d) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += d;
+  updatePinDots();
+  if (pinBuffer.length === 4) setTimeout(checkPin, 150);
+}
+function pinClear() { pinBuffer = ''; updatePinDots(); }
+function updatePinDots() {
+  for (let i = 0; i < 4; i++)
+    document.getElementById(`dot-${i}`).classList.toggle('filled', i < pinBuffer.length);
+}
+function checkPin() {
+  if (!pendingLogin) return;
+  if (pendingLogin.user.pin === pinBuffer) {
+    session = {type: pendingLogin.type, user: pendingLogin.user};
+    sessionStorage.setItem('uv_session', JSON.stringify(session));
+    showApp();
+  } else {
+    toast('❌ Code incorrect');
+    pinBuffer = ''; updatePinDots();
+  }
+}
+function logout() {
+  if (!confirm('Se déconnecter ?')) return;
+  sessionStorage.removeItem('uv_session');
+  location.reload();
+}
+
+/* ========================================================
+   AFFICHAGE APP
+   ======================================================== */
+function showLogin() {
+  document.getElementById('config-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+function showApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('header-user').textContent =
+    session.type === 'producteur' ? session.user.representant : session.user.nom;
+  
+  if (session.type === 'producteur') {
+    document.getElementById('admin-tabs').classList.add('hidden');
+    document.getElementById('view-producteur').classList.remove('hidden');
+    loadProducteur();
+  } else {
+    document.getElementById('admin-tabs').classList.remove('hidden');
+    switchTab('dashboard');
+  }
+}
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['dashboard','consolide','adherents'].forEach(t => 
+    document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+  if (tab === 'dashboard') loadAdmin();
+  else if (tab === 'consolide') loadConsolidation();
+  else if (tab === 'adherents') renderAdherents();
+}
+
+/* ========================================================
+   VUE PRODUCTEUR : SAISIE PRÉVISION
+   ======================================================== */
+async function loadProducteur() {
+  showSync('syncing', '☁️ Chargement…');
+  const semaine = cache.semaineCourante;
+  const saison = cache.params.saison_active || 'Hiver';
+  const adherentId = session.user.id;
+  
+  document.getElementById('prod-week').textContent = semaine.split('-W')[1];
+  document.getElementById('prod-saison').textContent = saison;
+  
+  // S'assurer que la semaine existe
+  await ensureSemaine(semaine);
+  
+  // Charger statut + prévisions
+  const [statutR, prevsR] = await Promise.all([
+    sb.from('statuts_semaine').select('*').eq('semaine_id', semaine).eq('adherent_id', adherentId).maybeSingle(),
+    sb.from('previsions').select('*').eq('semaine_id', semaine).eq('adherent_id', adherentId)
+  ]);
+  
+  const statut = statutR.data?.statut || 'NON_SAISI';
+  document.getElementById('prod-statut').textContent = statut.replace('_',' ');
+  document.getElementById('prod-statut').className = 'statut-pill statut-' + statut;
+  
+  const prevsByCode = {};
+  (prevsR.data || []).forEach(p => prevsByCode[p.produit_code] = p);
+  let totalSem = 0;
+  Object.values(prevsByCode).forEach(p => totalSem += parseFloat(p.total) || 0);
+  document.getElementById('prod-total').textContent = totalSem + ' colis';
+  
+  // Render tableau de saisie
+  const produits = cache.produits.filter(p => p.saison === saison);
+  const headers = ['Ven', 'Sam', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven+1'];
+  const fields = ['vendredi1', 'samedi', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi2'];
+  
+  let html = `<table class="prev-table"><thead><tr>
+    <th class="produit-col">Produit</th>
+    ${headers.map(h => `<th>${h}</th>`).join('')}
+    <th class="total-col">TOTAL</th>
+  </tr></thead><tbody>`;
+  
+  produits.forEach(prod => {
+    const p = prevsByCode[prod.code] || {};
+    const total = fields.reduce((s, f) => s + (parseFloat(p[f]) || 0), 0);
+    const inputs = fields.map(f => 
+      `<td><input type="number" min="0" step="1" data-code="${prod.code}" data-field="${f}" value="${p[f] || ''}" placeholder="0" onchange="onCellChange(this)"></td>`
+    ).join('');
+    html += `<tr>
+      <td class="produit-cell"><strong>${prod.variete}</strong><span class="emballage">${prod.emballage}</span></td>
+      ${inputs}
+      <td class="total-cell" data-total="${prod.code}">${total || ''}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('prod-table-wrap').innerHTML = html;
+  
+  showSync('ok', '☁️ Synchronisé');
+}
+
+async function ensureSemaine(semaineId) {
+  const {data} = await sb.from('semaines').select('id').eq('id', semaineId).maybeSingle();
+  if (!data) {
+    // Créer via la fonction RPC
+    const [year, w] = semaineId.split('-W');
+    const simple = new Date(Date.UTC(+year, 0, 1 + (+w - 1) * 7));
+    const dow = simple.getUTCDay();
+    const start = new Date(simple);
+    if (dow <= 4) start.setUTCDate(simple.getUTCDate() - simple.getUTCDay() + 1);
+    else start.setUTCDate(simple.getUTCDate() + 8 - simple.getUTCDay());
+    
+    await sb.rpc('init_semaine', {
+      p_semaine: semaineId,
+      p_date_debut: start.toISOString().slice(0, 10)
+    });
+  }
+}
+
+async function onCellChange(inp) {
+  const code = inp.dataset.code;
+  const field = inp.dataset.field;
+  const value = parseFloat(inp.value) || 0;
+  
+  // Recalcul total ligne
+  const row = inp.closest('tr');
+  let total = 0;
+  row.querySelectorAll('input[type=number]').forEach(i => total += parseFloat(i.value) || 0);
+  row.querySelector(`[data-total="${code}"]`).textContent = total || '';
+  
+  showSync('syncing', '☁️ Enregistrement…');
+  
+  // Upsert vers Supabase
+  const {error} = await sb.from('previsions').upsert({
+    semaine_id: cache.semaineCourante,
+    adherent_id: session.user.id,
+    produit_code: code,
+    [field]: value
+  }, {onConflict: 'semaine_id,adherent_id,produit_code'});
+  
+  if (error) {
+    showSync('error', '❌ Erreur');
+    console.error(error);
+    toast('Erreur de synchro');
+  } else {
+    showSync('ok', '☁️ Enregistré');
+    // Recalcul total semaine
+    let totSem = 0;
+    document.querySelectorAll('[data-total]').forEach(c => totSem += parseFloat(c.textContent) || 0);
+    document.getElementById('prod-total').textContent = totSem + ' colis';
+    
+    // Marquer EN_COURS si pas déjà SOUMISE
+    await sb.from('statuts_semaine').upsert({
+      semaine_id: cache.semaineCourante,
+      adherent_id: session.user.id,
+      statut: 'EN_COURS'
+    }, {onConflict: 'semaine_id,adherent_id'});
+  }
+}
+
+async function submitPrevision() {
+  showSync('syncing', '☁️ Soumission…');
+  const {error} = await sb.from('statuts_semaine').upsert({
+    semaine_id: cache.semaineCourante,
+    adherent_id: session.user.id,
+    statut: 'SOUMISE',
+    date_soumission: new Date().toISOString()
+  }, {onConflict: 'semaine_id,adherent_id'});
+  if (error) {
+    showSync('error', '❌ Erreur');
+    return;
+  }
+  showSync('ok', '✓ Soumise');
+  toast('✓ Prévision soumise au pôle Commerce');
+  loadProducteur();
+}
+
+/* ========================================================
+   VUE ADMIN : DASHBOARD
+   ======================================================== */
+async function loadAdmin() {
+  showSync('syncing', '☁️ Chargement…');
+  const semaine = cache.semaineCourante;
+  document.getElementById('adm-week').textContent = semaine.split('-W')[1];
+  
+  await ensureSemaine(semaine);
+  
+  const [statutsR, prevsR] = await Promise.all([
+    sb.from('statuts_semaine').select('*, adherent:adherents(*)').eq('semaine_id', semaine),
+    sb.from('previsions').select('adherent_id, total').eq('semaine_id', semaine)
+  ]);
+  
+  const totaux = {};
+  (prevsR.data || []).forEach(p => {
+    totaux[p.adherent_id] = (totaux[p.adherent_id] || 0) + (parseFloat(p.total) || 0);
+  });
+  
+  const statuts = statutsR.data || [];
+  const nbSoumises = statuts.filter(s => s.statut === 'SOUMISE').length;
+  const nbPending = statuts.filter(s => s.statut !== 'SOUMISE').length;
+  let volumeTotal = 0;
+  Object.values(totaux).forEach(v => volumeTotal += v);
+  
+  document.getElementById('adm-soumises').textContent = nbSoumises + ' / ' + statuts.length;
+  document.getElementById('adm-pending').textContent = nbPending;
+  document.getElementById('adm-volume').textContent = volumeTotal.toLocaleString('fr-FR');
+  
+  // Liste détaillée
+  let html = '<table class="prev-table"><thead><tr>'
+    + '<th class="produit-col">Adhérent</th>'
+    + '<th>Statut</th><th>Total colis</th><th>Soumis le</th></tr></thead><tbody>';
+  statuts.sort((a,b) => (a.adherent?.code || '').localeCompare(b.adherent?.code || ''));
+  statuts.forEach(s => {
+    const a = s.adherent;
+    if (!a) return;
+    html += `<tr>
+      <td class="produit-cell"><strong>${a.code} · ${a.representant}</strong><span class="emballage">${a.nom_exploitation || ''}</span></td>
+      <td><span class="statut-pill statut-${s.statut}">${s.statut.replace('_',' ')}</span></td>
+      <td>${(totaux[s.adherent_id] || 0).toLocaleString('fr-FR')}</td>
+      <td>${s.date_soumission ? new Date(s.date_soumission).toLocaleString('fr-FR') : '—'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('adm-list').innerHTML = html;
+  showSync('ok', '☁️ Synchronisé');
+}
+
+/* ========================================================
+   VUE ADMIN : CONSOLIDATION (matrice produits × jours)
+   ======================================================== */
+async function loadConsolidation() {
+  showSync('syncing', '☁️ Chargement…');
+  const semaine = cache.semaineCourante;
+  
+  const {data, error} = await sb
+    .from('v_consolidation')
+    .select('*')
+    .eq('semaine_id', semaine);
+  
+  if (error) { showSync('error', '❌ Erreur'); console.error(error); return; }
+  
+  let html = '<table class="prev-table"><thead><tr>'
+    + '<th class="produit-col">Produit (saison · famille)</th>'
+    + '<th>Ven</th><th>Sam</th><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven+1</th>'
+    + '<th class="total-col">TOTAL</th><th>Apporteurs</th></tr></thead><tbody>';
+  
+  let grandTotal = 0;
+  (data || []).filter(r => parseFloat(r.total_semaine) > 0).forEach(r => {
+    grandTotal += parseFloat(r.total_semaine);
+    html += `<tr>
+      <td class="produit-cell"><strong>${r.variete}</strong><span class="emballage">${r.saison} · ${r.famille} · ${r.emballage}</span></td>
+      <td>${r.vendredi || ''}</td><td>${r.samedi || ''}</td><td>${r.lundi || ''}</td>
+      <td>${r.mardi || ''}</td><td>${r.mercredi || ''}</td><td>${r.jeudi || ''}</td>
+      <td>${r.vendredi_p1 || ''}</td>
+      <td class="total-cell">${r.total_semaine}</td>
+      <td><strong>${r.nb_apporteurs}</strong></td>
+    </tr>`;
+  });
+  html += `<tr style="background:var(--olive);color:var(--blanc);font-weight:700">
+    <td style="padding:10px">TOTAL TOUS PRODUITS</td>
+    <td colspan="7"></td>
+    <td style="background:var(--safran);color:var(--encre)">${grandTotal.toLocaleString('fr-FR')}</td>
+    <td></td>
+  </tr>`;
+  html += '</tbody></table>';
+  
+  document.getElementById('consolide-table').innerHTML = html;
+  showSync('ok', '☁️ Synchronisé');
+}
+
+/* ========================================================
+   VUE ADMIN : ADHÉRENTS
+   ======================================================== */
+function renderAdherents() {
+  let html = '<table class="prev-table"><thead><tr>'
+    + '<th class="produit-col">Adhérent</th><th>Email</th><th>Tél</th><th>PIN</th></tr></thead><tbody>';
+  cache.adherents.forEach(a => {
+    html += `<tr>
+      <td class="produit-cell"><strong>${a.code} · ${a.representant}</strong><span class="emballage">${a.nom_exploitation || ''}</span></td>
+      <td>${a.email || '—'}</td>
+      <td>${a.tel || '—'}</td>
+      <td><strong style="font-family:monospace">${a.pin}</strong></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('adh-list').innerHTML = html;
+}
+
+/* ========================================================
+   INIT
+   ======================================================== */
+async function init() {
+  CFG = getConfig();
+  if (!CFG) {
+    document.getElementById('config-screen').classList.remove('hidden');
+    return;
+  }
+  if (!initSupabase()) {
+    document.getElementById('config-screen').classList.remove('hidden');
+    return;
+  }
+  // Charger référentiels
+  if (!await loadReferentiels()) {
+    toast('Erreur connexion Supabase. Vérifiez la configuration.');
+    document.getElementById('config-screen').classList.remove('hidden');
+    document.getElementById('cfg-url').value = CFG.url;
+    document.getElementById('cfg-key').value = CFG.key;
+    return;
+  }
+  buildLoginSelect();
+  // Reprise de session ?
+  try {
+    const s = sessionStorage.getItem('uv_session');
+    if (s) {
+      session = JSON.parse(s);
+      showApp();
+      return;
+    }
+  } catch (e) {}
+  showLogin();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
